@@ -1,0 +1,635 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>エアプレーン・フライト</title>
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: sans-serif;
+  background: #071b38;
+  color: white;
+  touch-action: none;
+}
+#game {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#hud {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+  gap: 8px;
+}
+.panel {
+  background: rgba(3,17,38,.65);
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 12px;
+  padding: 10px 14px;
+  backdrop-filter: blur(5px);
+  font-size: 13px;
+  line-height: 1.7;
+}
+#title {
+  font-size: 17px;
+  font-weight: bold;
+}
+#joystickArea {
+  position: absolute;
+  left: 24px;
+  bottom: 25px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: rgba(10,35,65,.45);
+  border: 2px solid rgba(255,255,255,.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+#joystickArea::before,
+#joystickArea::after {
+  content: "";
+  position: absolute;
+  background: rgba(255,255,255,.2);
+}
+#joystickArea::before {
+  width: 1px;
+  height: 90%;
+}
+#joystickArea::after {
+  width: 90%;
+  height: 1px;
+}
+#stick {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #62b9ff 45%, #1761a8);
+  border: 3px solid rgba(255,255,255,.8);
+  box-shadow: 0 4px 15px #0008;
+  z-index: 2;
+  pointer-events: none;
+}
+#stickLabel {
+  position: absolute;
+  bottom: -23px;
+  font-size: 12px;
+  color: white;
+  white-space: nowrap;
+}
+#rightControls {
+  position: absolute;
+  right: 20px;
+  bottom: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.controlBtn {
+  border: 1px solid rgba(255,255,255,.55);
+  border-radius: 50%;
+  width: 64px;
+  height: 64px;
+  color: white;
+  background: rgba(10,35,65,.65);
+  font-size: 12px;
+  font-weight: bold;
+  touch-action: none;
+}
+.controlBtn:active {
+  background: #2479bb;
+}
+#message {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  text-align: center;
+  font-size: 22px;
+  font-weight: bold;
+  text-shadow: 0 2px 8px #000;
+  pointer-events: none;
+}
+#help {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  background: #06172bbd;
+  padding: 7px 12px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+#reset {
+  position: absolute;
+  top: 92px;
+  right: 14px;
+  border: 1px solid white;
+  color: white;
+  background: #092c50cc;
+  padding: 9px 13px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+@media(max-width:600px) {
+  #joystickArea {
+    width: 135px;
+    height: 135px;
+    left: 15px;
+    bottom: 35px;
+  }
+  #stick {
+    width: 56px;
+    height: 56px;
+  }
+  #rightControls {
+    right: 14px;
+    bottom: 42px;
+  }
+  .controlBtn {
+    width: 54px;
+    height: 54px;
+  }
+  .panel {
+    padding: 7px 9px;
+    font-size: 11px;
+  }
+  #title {
+    font-size: 14px;
+  }
+  #help {
+    bottom: 8px;
+    font-size: 10px;
+  }
+}
+</style>
+</head>
+
+<body>
+<div id="game">
+  <canvas id="canvas"></canvas>
+
+  <div id="hud">
+    <div class="panel">
+      <div id="title">✈ AIRPLANE FLIGHT</div>
+      <div>飛行状態：<span style="color:#71edff">飛行中</span></div>
+      <div>速度：<span id="speed">450</span> km/h</div>
+    </div>
+
+    <div class="panel" style="text-align:right">
+      <div>高度：<span id="altitude">3000</span> m</div>
+      <div>機体傾斜：<span id="bank">0</span>°</div>
+      <div>方向：<span id="direction">北</span></div>
+    </div>
+  </div>
+
+  <button id="reset">↻ 操縦リセット</button>
+
+  <div id="message">SKY FLIGHT</div>
+
+  <div id="joystickArea">
+    <div id="stick"></div>
+    <div id="stickLabel">JOYSTICK</div>
+  </div>
+
+  <div id="rightControls">
+    <button class="controlBtn" id="up">▲<br>上昇</button>
+    <button class="controlBtn" id="down">▼<br>下降</button>
+  </div>
+
+  <div id="help">
+    ジョイスティック・矢印キー・WASDで操縦
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let W, H, dpr;
+
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener("resize", resize);
+resize();
+
+// 飛行機の状態
+const plane = {
+  x: 0,
+  y: 0,
+  roll: 0,
+  pitch: 0,
+  heading: 0,
+  speed: 450,
+  altitude: 3000
+};
+
+// 操縦入力
+let inputX = 0;
+let inputY = 0;
+let extraPitch = 0;
+let joystickActive = false;
+let joyPointer = null;
+
+const area = document.getElementById("joystickArea");
+const stick = document.getElementById("stick");
+
+function setJoystick(clientX, clientY) {
+  const rect = area.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const max = rect.width * 0.36;
+
+  let dx = clientX - cx;
+  let dy = clientY - cy;
+  const len = Math.hypot(dx,dy);
+
+  if (len > max) {
+    dx = dx / len * max;
+    dy = dy / len * max;
+  }
+
+  inputX = dx / max;
+  inputY = dy / max;
+
+  stick.style.transform =
+    `translate(${dx}px,${dy}px)`;
+}
+
+function releaseJoystick() {
+  joystickActive = false;
+  joyPointer = null;
+  inputX = 0;
+  inputY = 0;
+  stick.style.transform = "translate(0px,0px)";
+}
+
+area.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  joystickActive = true;
+  joyPointer = e.pointerId;
+  area.setPointerCapture(e.pointerId);
+  setJoystick(e.clientX,e.clientY);
+});
+
+area.addEventListener("pointermove", e => {
+  if (joystickActive && e.pointerId === joyPointer) {
+    e.preventDefault();
+    setJoystick(e.clientX,e.clientY);
+  }
+});
+
+area.addEventListener("pointerup", releaseJoystick);
+area.addEventListener("pointercancel", releaseJoystick);
+
+// 上昇・下降ボタン
+let buttonPitch = 0;
+
+function bindPitchButton(id, value) {
+  const el = document.getElementById(id);
+  el.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    buttonPitch = value;
+  });
+  ["pointerup","pointercancel","pointerleave"].forEach(event => {
+    el.addEventListener(event, () => {
+      if (buttonPitch === value) buttonPitch = 0;
+    });
+  });
+}
+
+bindPitchButton("up",-1);
+bindPitchButton("down",1);
+
+// キーボード操縦
+const keys = {};
+
+window.addEventListener("keydown", e => {
+  keys[e.key.toLowerCase()] = true;
+  if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) {
+    e.preventDefault();
+  }
+});
+
+window.addEventListener("keyup", e => {
+  keys[e.key.toLowerCase()] = false;
+});
+
+// ゲームパッド・外部ジョイスティック対応
+let gamepadX = 0;
+let gamepadY = 0;
+
+function readGamepad() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+
+  gamepadX = 0;
+  gamepadY = 0;
+
+  for (const pad of pads) {
+    if (!pad || !pad.connected) continue;
+
+    const x = pad.axes[0] || 0;
+    const y = pad.axes[1] || 0;
+
+    gamepadX = Math.abs(x) > 0.12 ? x : 0;
+    gamepadY = Math.abs(y) > 0.12 ? y : 0;
+    break;
+  }
+}
+
+window.addEventListener("gamepadconnected", () => {
+  document.getElementById("help").textContent =
+    "外部ゲームパッド接続中";
+});
+
+// 雲の生成
+let clouds = [];
+
+function createClouds() {
+  clouds = [];
+  for(let i=0;i<35;i++) {
+    clouds.push({
+      x: Math.random()*W,
+      y: Math.random()*H,
+      size: 25+Math.random()*65,
+      depth: 0.4+Math.random()*1.2
+    });
+  }
+}
+createClouds();
+
+function drawCloud(x,y,size,alpha=1) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = "white";
+  ctx.beginPath();
+  ctx.arc(x,y,size*.35,0,Math.PI*2);
+  ctx.arc(x+size*.25,y-size*.15,size*.32,0,Math.PI*2);
+  ctx.arc(x+size*.55,y,size*.4,0,Math.PI*2);
+  ctx.arc(x+size*.3,y+size*.12,size*.3,0,Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// 背景と空
+function drawSky() {
+  const horizon = H*.48 + plane.pitch*80;
+
+  const sky = ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,"#1763a0");
+  sky.addColorStop(.42,"#79c9f2");
+  sky.addColorStop(.49,"#bceaff");
+  sky.addColorStop(.5,"#438b50");
+  sky.addColorStop(1,"#143f29");
+
+  ctx.fillStyle = sky;
+  ctx.fillRect(0,0,W,H);
+
+  // 地平線
+  ctx.save();
+  ctx.translate(W/2,horizon);
+  ctx.rotate(plane.roll*.65);
+  ctx.fillStyle = "#438a51";
+  ctx.fillRect(-W*2,0,W*4,H*2);
+
+  // 遠くの山
+  ctx.fillStyle = "#467d6b";
+  ctx.beginPath();
+  ctx.moveTo(-W*2,0);
+  for(let i=0;i<=20;i++) {
+    const x=-W*2+i*W/5;
+    const y= -20-Math.sin(i*2.4+plane.heading)*35;
+    ctx.lineTo(x,y);
+  }
+  ctx.lineTo(W*2,0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // 雲
+  clouds.forEach(c => {
+    const x = ((c.x + W + plane.roll*130*c.depth)%(W+200))-100;
+    const y = c.y + plane.pitch*65*c.depth;
+    drawCloud(x,y,c.size*c.depth,.75);
+  });
+}
+
+// 飛行機の描画
+function drawPlane() {
+  ctx.save();
+  ctx.translate(W/2,H*.56);
+  ctx.rotate(plane.roll*.55);
+
+  // 影
+  ctx.save();
+  ctx.translate(5,8);
+  ctx.fillStyle = "rgba(0,0,0,.25)";
+  drawAircraftShape();
+  ctx.restore();
+
+  // 機体
+  const grad = ctx.createLinearGradient(-30,0,30,0);
+  grad.addColorStop(0,"#a8b5c1");
+  grad.addColorStop(.5,"#ffffff");
+  grad.addColorStop(1,"#8096a8");
+
+  ctx.fillStyle = grad;
+  drawAircraftShape();
+
+  // 翼の模様
+  ctx.fillStyle = "#2874b9";
+  ctx.beginPath();
+  ctx.moveTo(-105,-12);
+  ctx.lineTo(-12,-6);
+  ctx.lineTo(-20,4);
+  ctx.lineTo(-110,0);
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(105,-12);
+  ctx.lineTo(12,-6);
+  ctx.lineTo(20,4);
+  ctx.lineTo(110,0);
+  ctx.fill();
+
+  // コックピット
+  ctx.fillStyle = "#237cae";
+  ctx.beginPath();
+  ctx.ellipse(0,-22,10,17,0,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawAircraftShape() {
+  ctx.beginPath();
+  ctx.moveTo(0,-57);
+  ctx.lineTo(10,-12);
+  ctx.lineTo(110,1);
+  ctx.lineTo(110,9);
+  ctx.lineTo(13,5);
+  ctx.lineTo(19,32);
+  ctx.lineTo(43,43);
+  ctx.lineTo(43,48);
+  ctx.lineTo(0,39);
+  ctx.lineTo(-43,48);
+  ctx.lineTo(-43,43);
+  ctx.lineTo(-19,32);
+  ctx.lineTo(-13,5);
+  ctx.lineTo(-110,9);
+  ctx.lineTo(-110,1);
+  ctx.lineTo(-10,-12);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// 飛行情報
+function updateHUD() {
+  document.getElementById("speed").textContent =
+    Math.round(plane.speed);
+
+  document.getElementById("altitude").textContent =
+    Math.round(plane.altitude);
+
+  document.getElementById("bank").textContent =
+    Math.round(plane.roll*57.3);
+
+  const dirs = ["北","北東","東","南東","南","南西","西","北西"];
+  let deg = (plane.heading*180/Math.PI+360)%360;
+  document.getElementById("direction").textContent =
+    dirs[Math.round(deg/45)%8];
+}
+
+// 飛行シミュレーション
+let lastTime = 0;
+
+function update(dt) {
+  readGamepad();
+
+  let x = joystickActive ? inputX : 0;
+  let y = joystickActive ? inputY : 0;
+
+  if (!joystickActive) {
+    if (keys["arrowleft"] || keys["a"]) x = -1;
+    if (keys["arrowright"] || keys["d"]) x = 1;
+    if (keys["arrowup"] || keys["w"]) y = -1;
+    if (keys["arrowdown"] || keys["s"]) y = 1;
+  }
+
+  // 外部ゲームパッド入力を優先して合成
+  if (gamepadX !== 0) x = gamepadX;
+  if (gamepadY !== 0) y = gamepadY;
+
+  y += buttonPitch;
+  y = Math.max(-1,Math.min(1,y));
+
+  // 機体の傾き
+  const targetRoll = x * .75;
+  plane.roll += (targetRoll-plane.roll)*Math.min(1,dt*3);
+
+  // 左右旋回
+  plane.heading += plane.roll * dt * .48;
+
+  // 上昇・下降
+  const targetPitch = -y*.55;
+  plane.pitch += (targetPitch-plane.pitch)*Math.min(1,dt*2.5);
+
+  plane.altitude += -y * dt * 105;
+  plane.altitude = Math.max(500,Math.min(12000,plane.altitude));
+
+  // 常に一定速度で飛行
+  plane.speed = 450;
+
+  updateHUD();
+}
+
+function draw() {
+  ctx.save();
+  ctx.translate(W/2,H/2);
+  ctx.rotate(-plane.roll*.55);
+  ctx.translate(-W/2,-H/2);
+  drawSky();
+  ctx.restore();
+
+  drawPlane();
+
+  // 飛行計器の照準
+  ctx.strokeStyle = "rgba(255,255,255,.65)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(W/2,H*.56,27,0,Math.PI*2);
+  ctx.moveTo(W/2-42,H*.56);
+  ctx.lineTo(W/2-19,H*.56);
+  ctx.moveTo(W/2+19,H*.56);
+  ctx.lineTo(W/2+42,H*.56);
+  ctx.moveTo(W/2,H*.56-42);
+  ctx.lineTo(W/2,H*.56-19);
+  ctx.moveTo(W/2,H*.56+19);
+  ctx.lineTo(W/2,H*.56+42);
+  ctx.stroke();
+}
+
+function loop(timestamp) {
+  if (!lastTime) lastTime = timestamp;
+  const dt = Math.min((timestamp-lastTime)/1000,.04);
+  lastTime = timestamp;
+
+  update(dt);
+  draw();
+
+  requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(loop);
+
+// リセット
+document.getElementById("reset").addEventListener("click",() => {
+  plane.roll = 0;
+  plane.pitch = 0;
+  plane.heading = 0;
+  plane.altitude = 3000;
+  plane.speed = 450;
+  releaseJoystick();
+  buttonPitch = 0;
+});
+
+// スタート表示
+setTimeout(() => {
+  document.getElementById("message").style.opacity = "0";
+},2200);
+
+</script>
+</body>
+</html>
