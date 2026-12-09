@@ -1,0 +1,3771 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+
+content="width=device-width, initial-scale=1.0">
+
+<title>わくわくGOLF 3D</title>
+
+<style>
+
+*{
+
+    box-sizing:border-box;
+
+    -webkit-tap-highlight-color:transparent;
+
+}
+
+body{
+
+    margin:0;
+
+    overflow:hidden;
+
+    background:#172c40;
+
+    color:white;
+
+    font-family:-apple-system,BlinkMacSystemFont,
+
+    "Hiragino Sans",sans-serif;
+
+    touch-action:manipulation;
+
+}
+
+#game{
+
+    position:absolute;
+
+    inset:0;
+
+}
+
+#game canvas{
+
+    display:block;
+
+}
+
+#hud{
+
+    position:absolute;
+
+    top:12px;
+
+    left:12px;
+
+    right:12px;
+
+    display:flex;
+
+    justify-content:space-between;
+
+    pointer-events:none;
+
+}
+
+.panel{
+
+    background:rgba(10,28,48,.85);
+
+    border:1px solid #ffffff55;
+
+    border-radius:14px;
+
+    padding:12px 16px;
+
+    box-shadow:0 4px 12px #0003;
+
+}
+
+#hole{
+
+    font-size:24px;
+
+    font-weight:bold;
+
+    color:#ffe36b;
+
+}
+
+#distance{
+
+    font-size:25px;
+
+    font-weight:bold;
+
+    margin-top:6px;
+
+}
+
+#wind{
+
+    text-align:right;
+
+    font-size:17px;
+
+    line-height:1.6;
+
+}
+
+#lie{
+
+    color:#baf3b8;
+
+    margin-top:5px;
+
+}
+
+#minimap{
+
+    position:absolute;
+
+    right:14px;
+
+    top:120px;
+
+    width:100px;
+
+    height:160px;
+
+    border:2px solid white;
+
+    border-radius:12px;
+
+    background:#3b783b;
+
+}
+
+#message{
+
+    position:absolute;
+
+    top:30%;
+
+    left:50%;
+
+    transform:translateX(-50%);
+
+    width:90%;
+
+    text-align:center;
+
+    font-size:clamp(22px,5vw,45px);
+
+    font-weight:900;
+
+    text-shadow:2px 3px 5px black;
+
+    color:#fff27a;
+
+    pointer-events:none;
+
+}
+
+#controls{
+
+    position:absolute;
+
+    bottom:0;
+
+    left:0;
+
+    width:100%;
+
+    padding:14px;
+
+    padding-bottom:max(14px,env(safe-area-inset-bottom));
+
+    background:linear-gradient(
+
+        transparent,
+
+        rgba(0,0,0,.85)
+
+    );
+
+}
+
+#clubPanel{
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    gap:12px;
+
+    margin:8px;
+
+}
+
+#clubName{
+
+    min-width:170px;
+
+    font-weight:bold;
+
+    font-size:19px;
+
+    text-align:center;
+
+}
+
+#powerLabel{
+
+    text-align:center;
+
+    font-weight:bold;
+
+    font-size:24px;
+
+    margin:8px;
+
+}
+
+#gauge{
+
+    position:relative;
+
+    width:min(90%,650px);
+
+    height:34px;
+
+    margin:auto;
+
+    background:#18202d;
+
+    border:3px solid white;
+
+    border-radius:8px;
+
+}
+
+#fill{
+
+    height:100%;
+
+    width:0%;
+
+    border-radius:4px;
+
+    background:linear-gradient(
+
+        90deg,
+
+        #53d769,
+
+        #e8f64a,
+
+        #ffb32c,
+
+        #ff4545
+
+    );
+
+}
+
+#cursor{
+
+    position:absolute;
+
+    left:0;
+
+    top:-5px;
+
+    width:5px;
+
+    height:38px;
+
+    background:white;
+
+    box-shadow:0 0 5px black;
+
+    transform:translateX(-50%);
+
+}
+
+#gaugeNumbers{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    width:min(90%,650px);
+
+    margin:5px auto;
+
+    font-size:13px;
+
+    color:white;
+
+}
+
+.buttons{
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    gap:10px;
+
+    margin-top:12px;
+
+    flex-wrap:wrap;
+
+}
+
+button{
+
+    border:none;
+
+    color:white;
+
+    background:#315575;
+
+    border-radius:12px;
+
+    padding:12px 18px;
+
+    min-height:48px;
+
+    font-size:18px;
+
+    font-weight:bold;
+
+    cursor:pointer;
+
+    box-shadow:0 4px 0 #102336;
+
+    touch-action:manipulation;
+
+}
+
+button:active{
+
+    transform:translateY(3px);
+
+    box-shadow:none;
+
+}
+
+button:disabled{
+
+    opacity:.45;
+
+}
+
+#shotButton{
+
+    background:linear-gradient(
+
+        #ffbe3f,#f07718
+
+    );
+
+    min-width:190px;
+
+    min-height:65px;
+
+    font-size:25px;
+
+    color:#392006;
+
+    box-shadow:0 4px 0 #93430e;
+
+}
+
+#startScreen,
+
+#resultScreen{
+
+    position:absolute;
+
+    inset:0;
+
+    z-index:20;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    background:linear-gradient(
+
+        150deg,
+
+        #78caed,
+
+        #2b9b69
+
+    );
+
+    overflow:auto;
+
+}
+
+.card{
+
+    width:min(90%,480px);
+
+    padding:22px;
+
+    border-radius:25px;
+
+    background:#ffffffed;
+
+    color:#234535;
+
+    text-align:center;
+
+    box-shadow:0 15px 40px #0003;
+
+}
+
+.logo{
+
+    color:#f28b22;
+
+    font-size:clamp(35px,7vw,60px);
+
+    font-weight:1000;
+
+    text-shadow:2px 3px #8f481a;
+
+    margin:12px 0;
+
+}
+
+.card p{
+
+    line-height:1.8;
+
+}
+
+.card button{
+
+    background:#26965e;
+
+    font-size:22px;
+
+    margin:8px;
+
+}
+
+#resultScreen{
+
+    display:none;
+
+}
+
+#scoreTable{
+
+    width:100%;
+
+    border-collapse:collapse;
+
+}
+
+#scoreTable td,
+
+#scoreTable th{
+
+    padding:10px;
+
+    border-bottom:1px solid #ccc;
+
+}
+
+@media(max-height:500px){
+
+    .panel{
+
+        padding:6px 10px;
+
+    }
+
+    #hole{
+
+        font-size:18px;
+
+    }
+
+    #distance{
+
+        font-size:20px;
+
+    }
+
+    #minimap{
+
+        width:65px;
+
+        height:105px;
+
+        top:100px;
+
+    }
+
+    #controls{
+
+        padding:6px;
+
+    }
+
+    #clubPanel{
+
+        margin:3px;
+
+    }
+
+    #powerLabel{
+
+        font-size:18px;
+
+        margin:3px;
+
+    }
+
+    #shotButton{
+
+        min-height:48px;
+
+        font-size:20px;
+
+    }
+
+    .buttons{
+
+        margin-top:5px;
+
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="game"></div>
+
+<div id="hud">
+
+    <div class="panel">
+
+        <div id="hole">1H PAR 4</div>
+
+        <div id="distance">残り320 yd</div>
+
+        <div id="stroke">1打目</div>
+
+        <div id="lie">
+
+            ティーグラウンド
+
+        </div>
+
+    </div>
+
+    <div class="panel" id="wind">
+
+        風向き ↑<br>
+
+        風速 2.5 m/s
+
+    </div>
+
+</div>
+
+<canvas id="minimap"
+
+width="150"
+
+height="240"></canvas>
+
+<div id="message"></div>
+
+<div id="controls">
+
+    <div id="clubPanel">
+
+        <button id="prevClub">◀</button>
+
+        <div id="clubName">
+
+            1W ドライバー
+
+        </div>
+
+        <button id="nextClub">▶</button>
+
+    </div>
+
+    <div id="powerLabel">
+
+        パワー 0%
+
+    </div>
+
+    <div id="gauge">
+
+        <div id="fill"></div>
+
+        <div id="cursor"></div>
+
+    </div>
+
+    <div id="gaugeNumbers">
+
+        <span>0%</span>
+
+        <span>25%</span>
+
+        <span>50%</span>
+
+        <span>75%</span>
+
+        <span>100%</span>
+
+    </div>
+
+    <div class="buttons">
+
+        <button id="left">
+
+            ↶ 左
+
+        </button>
+
+        <button id="shotButton">
+
+            ショット開始
+
+        </button>
+
+        <button id="right">
+
+            右 ↷
+
+        </button>
+
+        <button id="viewButton">
+
+            視点切替
+
+        </button>
+
+    </div>
+
+</div>
+
+<div id="startScreen">
+
+    <div class="card">
+
+        <div style="font-size:55px">
+
+            ⛳
+
+        </div>
+
+        <div class="logo">
+
+            わくわくGOLF
+
+        </div>
+
+        <h2>3Dゴルフチャレンジ</h2>
+
+        <p>
+
+            全3ホールに挑戦しよう！
+
+        </p>
+
+        <h3>かんたん2タップ操作</h3>
+
+        <p>
+
+            ① ショットボタンを押す<br>
+
+            ② 好きな強さでもう一度押す<br>
+
+            <br>
+
+            これだけでナイスショット！
+
+        </p>
+
+        <p>
+
+            ゲージはゆっくり動きます。
+
+        </p>
+
+        <button id="gameStart">
+
+            ゲームスタート
+
+        </button>
+
+    </div>
+
+</div>
+
+<div id="resultScreen">
+
+    <div class="card">
+
+        <h1 id="resultTitle">
+
+            ホールアウト！
+
+        </h1>
+
+        <h2 id="resultText"></h2>
+
+        <table id="scoreTable"></table>
+
+        <button id="nextHole">
+
+            次のホール
+
+        </button>
+
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+<script>
+
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+// ゲージの速度
+
+// 0.25 = 4秒で100％
+
+const GAUGE_SPEED = 0.25;
+
+if(typeof THREE === "undefined"){
+
+    $("gameStart").disabled = true;
+
+    $("gameStart").textContent =
+
+        "3Dデータを読み込めません";
+
+    $("message").textContent =
+
+        "インターネット接続を確認してください。";
+
+}else{
+
+// =================================
+
+// 3D画面の設定
+
+// =================================
+
+const scene = new THREE.Scene();
+
+scene.background =
+
+    new THREE.Color(0x8ed3f5);
+
+scene.fog =
+
+    new THREE.Fog(
+
+        0x8ed3f5,220,750
+
+    );
+
+const camera =
+
+    new THREE.PerspectiveCamera(
+
+        55,
+
+        innerWidth / innerHeight,
+
+        0.1,
+
+        1500
+
+    );
+
+const renderer =
+
+    new THREE.WebGLRenderer({
+
+        antialias:true
+
+    });
+
+renderer.setSize(
+
+    innerWidth,
+
+    innerHeight
+
+);
+
+renderer.setPixelRatio(
+
+    Math.min(devicePixelRatio,1.5)
+
+);
+
+renderer.shadowMap.enabled = true;
+
+renderer.shadowMap.type =
+
+    THREE.PCFSoftShadowMap;
+
+$("game").appendChild(
+
+    renderer.domElement
+
+);
+
+const ambient =
+
+    new THREE.HemisphereLight(
+
+        0xffffff,
+
+        0x718649,
+
+        2.0
+
+    );
+
+scene.add(ambient);
+
+const sun =
+
+    new THREE.DirectionalLight(
+
+        0xfff3db,
+
+        2.3
+
+    );
+
+sun.position.set(-60,100,50);
+
+sun.castShadow = true;
+
+sun.shadow.mapSize.set(1024,1024);
+
+sun.shadow.camera.left = -100;
+
+sun.shadow.camera.right = 100;
+
+sun.shadow.camera.top = 100;
+
+sun.shadow.camera.bottom = -100;
+
+scene.add(sun);
+
+const courseGroup = new THREE.Group();
+
+scene.add(courseGroup);
+
+// =================================
+
+// ゴルフクラブ
+
+// =================================
+
+const clubs = [
+
+    {
+
+        name:"1W ドライバー",
+
+        distance:240,
+
+        height:55
+
+    },
+
+    {
+
+        name:"3W ウッド",
+
+        distance:205,
+
+        height:45
+
+    },
+
+    {
+
+        name:"5I アイアン",
+
+        distance:160,
+
+        height:42
+
+    },
+
+    {
+
+        name:"9I アイアン",
+
+        distance:110,
+
+        height:35
+
+    },
+
+    {
+
+        name:"SW ウェッジ",
+
+        distance:65,
+
+        height:30
+
+    },
+
+    {
+
+        name:"PT パター",
+
+        distance:25,
+
+        height:0
+
+    }
+
+];
+
+// =================================
+
+// ゴルフコース
+
+// =================================
+
+const holes = [
+
+    {
+
+        name:"フォレストコース",
+
+        par:4,
+
+        length:320,
+
+        greenX:0,
+
+        bunkers:[
+
+            {
+
+                x:-19,z:-145,
+
+                rx:12,rz:20
+
+            },
+
+            {
+
+                x:17,z:-295,
+
+                rx:10,rz:15
+
+            }
+
+        ],
+
+        ponds:[
+
+            {
+
+                x:30,z:-220,
+
+                rx:17,rz:35
+
+            }
+
+        ]
+
+    },
+
+    {
+
+        name:"レイクサイドコース",
+
+        par:3,
+
+        length:155,
+
+        greenX:10,
+
+        bunkers:[
+
+            {
+
+                x:-14,z:-148,
+
+                rx:12,rz:12
+
+            }
+
+        ],
+
+        ponds:[
+
+            {
+
+                x:18,z:-95,
+
+                rx:30,rz:23
+
+            }
+
+        ]
+
+    },
+
+    {
+
+        name:"サンシャインコース",
+
+        par:5,
+
+        length:460,
+
+        greenX:-12,
+
+        bunkers:[
+
+            {
+
+                x:-25,z:-180,
+
+                rx:15,rz:22
+
+            },
+
+            {
+
+                x:16,z:-420,
+
+                rx:12,rz:18
+
+            }
+
+        ],
+
+        ponds:[
+
+            {
+
+                x:30,z:-310,
+
+                rx:22,rz:35
+
+            }
+
+        ]
+
+    }
+
+];
+
+// =================================
+
+// ゲーム変数
+
+// =================================
+
+let holeIndex = 0;
+
+let clubIndex = 0;
+
+let strokes = 0;
+
+let scores = [];
+
+let aim = 0;
+
+let phase = 0;
+
+let gaugeValue = 0;
+
+let gaugeDirection = 1;
+
+let power = 0;
+
+let windSpeed = 2.5;
+
+let windAngle = 0;
+
+let playing = false;
+
+let flying = false;
+
+let putting = false;
+
+let swingTime = 0;
+
+let cameraMode = 0;
+
+let shotTime = 0;
+
+let flightDuration = 0;
+
+let rollDuration = 0;
+
+let shotStart = new THREE.Vector3();
+
+let shotEnd = new THREE.Vector3();
+
+let rollEnd = new THREE.Vector3();
+
+let shotHeight = 0;
+
+let messageTimer = 0;
+
+let lie = "ティーグラウンド";
+
+// =================================
+
+// 3Dモデル作成
+
+// =================================
+
+function material(color){
+
+    return new THREE.MeshStandardMaterial({
+
+        color:color,
+
+        roughness:0.9
+
+    });
+
+}
+
+function mesh(geometry,color,parent){
+
+    const m = new THREE.Mesh(
+
+        geometry,
+
+        material(color)
+
+    );
+
+    m.castShadow = true;
+
+    m.receiveShadow = true;
+
+    parent.add(m);
+
+    return m;
+
+}
+
+function flatEllipse(
+
+    x,z,rx,rz,color,y=0.02
+
+){
+
+    const m = mesh(
+
+        new THREE.CircleGeometry(1,48),
+
+        color,
+
+        courseGroup
+
+    );
+
+    m.rotation.x = -Math.PI/2;
+
+    m.scale.set(rx,rz,1);
+
+    m.position.set(x,y,z);
+
+    return m;
+
+}
+
+// =================================
+
+// 樹木
+
+// =================================
+
+function tree(x,z,size){
+
+    const group = new THREE.Group();
+
+    group.position.set(x,0,z);
+
+    courseGroup.add(group);
+
+    const trunk = mesh(
+
+        new THREE.CylinderGeometry(
+
+            size*.10,
+
+            size*.17,
+
+            size*.8,
+
+            7
+
+        ),
+
+        0x795137,
+
+        group
+
+    );
+
+    trunk.position.y = size*.4;
+
+    const leaves = mesh(
+
+        new THREE.IcosahedronGeometry(
+
+            size*.65,1
+
+        ),
+
+        0x328449,
+
+        group
+
+    );
+
+    leaves.position.y = size*1.05;
+
+    const leaves2 = mesh(
+
+        new THREE.IcosahedronGeometry(
+
+            size*.48,1
+
+        ),
+
+        0x49a852,
+
+        group
+
+    );
+
+    leaves2.position.set(
+
+        size*.2,
+
+        size*1.4,
+
+        0
+
+    );
+
+}
+
+// =================================
+
+// コース作成
+
+// =================================
+
+function buildCourse(){
+
+    while(courseGroup.children.length){
+
+        const obj =
+
+            courseGroup.children[0];
+
+        courseGroup.remove(obj);
+
+        obj.traverse(o=>{
+
+            if(o.geometry){
+
+                o.geometry.dispose();
+
+            }
+
+            if(o.material){
+
+                o.material.dispose();
+
+            }
+
+        });
+
+    }
+
+    const h = holes[holeIndex];
+
+    const ground = mesh(
+
+        new THREE.PlaneGeometry(
+
+            1000,1400
+
+        ),
+
+        0x4b8b3c,
+
+        courseGroup
+
+    );
+
+    ground.rotation.x = -Math.PI/2;
+
+    ground.position.z = -250;
+
+    // フェアウェイ
+
+    for(
+
+        let i=0;
+
+        i<Math.ceil(h.length/8);
+
+        i++
+
+    ){
+
+        const z = -i*8-4;
+
+        const width =
+
+            31+Math.sin(i*.14)*5;
+
+        const patch = mesh(
+
+            new THREE.PlaneGeometry(
+
+                width,8.1
+
+            ),
+
+            i%2===0
+
+            ?0x83bf54
+
+            :0x75b64b,
+
+            courseGroup
+
+        );
+
+        patch.rotation.x =
+
+            -Math.PI/2;
+
+        patch.position.set(
+
+            0,.01,z
+
+        );
+
+    }
+
+    // ティーグラウンド
+
+    flatEllipse(
+
+        0,0,
+
+        10,8,
+
+        0x91ce66,.025
+
+    );
+
+    // グリーン
+
+    flatEllipse(
+
+        h.greenX,
+
+        -h.length,
+
+        18,19,
+
+        0x65b64e,.035
+
+    );
+
+    flatEllipse(
+
+        h.greenX,
+
+        -h.length,
+
+        16,17,
+
+        0x85d66a,.04
+
+    );
+
+    // バンカー
+
+    h.bunkers.forEach(b=>{
+
+        flatEllipse(
+
+            b.x,b.z,
+
+            b.rx+1,b.rz+1,
+
+            0xc7ac64,.045
+
+        );
+
+        flatEllipse(
+
+            b.x,b.z,
+
+            b.rx,b.rz,
+
+            0xefdca0,.05
+
+        );
+
+    });
+
+    // 池
+
+    h.ponds.forEach(p=>{
+
+        flatEllipse(
+
+            p.x,p.z,
+
+            p.rx+1,p.rz+1,
+
+            0x348c8e,.06
+
+        );
+
+        flatEllipse(
+
+            p.x,p.z,
+
+            p.rx,p.rz,
+
+            0x439ccc,.065
+
+        );
+
+    });
+
+    // 木々
+
+    for(let i=0;i<60;i++){
+
+        const side =
+
+            i%2===0?-1:1;
+
+        const x =
+
+            side*(40+(i*19)%42);
+
+        const z =
+
+            20-(i*37)%
+
+            (h.length+80);
+
+        tree(
+
+            x,z,
+
+            3.5+(i%5)*.9
+
+        );
+
+    }
+
+    // 遠くの丘
+
+    for(let i=0;i<14;i++){
+
+        const hill = mesh(
+
+            new THREE.SphereGeometry(
+
+                1,16,8
+
+            ),
+
+            i%2
+
+            ?0x69a56d
+
+            :0x81b77c,
+
+            courseGroup
+
+        );
+
+        hill.scale.set(
+
+            55+(i%4)*15,
+
+            20+(i%5)*7,
+
+            40
+
+        );
+
+        hill.position.set(
+
+            -350+i*55,
+
+            -7,
+
+            -h.length-150
+
+        );
+
+    }
+
+    // カップ
+
+    flatEllipse(
+
+        h.greenX,
+
+        -h.length,
+
+        .55,.55,
+
+        0x17291d,.075
+
+    );
+
+    // 旗のポール
+
+    const pole = mesh(
+
+        new THREE.CylinderGeometry(
+
+            .07,.07,6,8
+
+        ),
+
+        0xffffff,
+
+        courseGroup
+
+    );
+
+    pole.position.set(
+
+        h.greenX,
+
+        3,
+
+        -h.length
+
+    );
+
+    // 赤い旗
+
+    const flag = mesh(
+
+        new THREE.BoxGeometry(
+
+            2.3,1.3,.06
+
+        ),
+
+        0xff4545,
+
+        courseGroup
+
+    );
+
+    flag.position.set(
+
+        h.greenX+1.15,
+
+        5.3,
+
+        -h.length
+
+    );
+
+    // ティーマーカー
+
+    [-2.5,2.5].forEach(x=>{
+
+        const marker = mesh(
+
+            new THREE.SphereGeometry(
+
+                .35,12,8
+
+            ),
+
+            0xffeb63,
+
+            courseGroup
+
+        );
+
+        marker.position.set(
+
+            x,.35,0
+
+        );
+
+    });
+
+}
+
+// =================================
+
+// ゴルフボール
+
+// =================================
+
+const ball = mesh(
+
+    new THREE.SphereGeometry(
+
+        .28,20,16
+
+    ),
+
+    0xffffff,
+
+    scene
+
+);
+
+// =================================
+
+// ゴルファー
+
+// =================================
+
+const golfer = new THREE.Group();
+
+scene.add(golfer);
+
+// 胴体
+
+const body = mesh(
+
+    new THREE.CapsuleGeometry(
+
+        .48,.65,5,12
+
+    ),
+
+    0x2b70c9,
+
+    golfer
+
+);
+
+body.position.y = 1.65;
+
+// 頭
+
+const head = mesh(
+
+    new THREE.SphereGeometry(
+
+        .55,20,16
+
+    ),
+
+    0xffcf9f,
+
+    golfer
+
+);
+
+head.position.y = 2.7;
+
+// 髪
+
+const hair = mesh(
+
+    new THREE.SphereGeometry(
+
+        .57,16,10,
+
+        0,Math.PI*2,
+
+        0,Math.PI/2
+
+    ),
+
+    0x49362a,
+
+    golfer
+
+);
+
+hair.position.y = 2.81;
+
+// 帽子
+
+const cap = mesh(
+
+    new THREE.SphereGeometry(
+
+        .61,20,10,
+
+        0,Math.PI*2,
+
+        0,Math.PI/2
+
+    ),
+
+    0xf04444,
+
+    golfer
+
+);
+
+cap.position.y = 2.94;
+
+const visor = mesh(
+
+    new THREE.BoxGeometry(
+
+        .85,.09,.63
+
+    ),
+
+    0xf04444,
+
+    golfer
+
+);
+
+visor.position.set(
+
+    0,2.94,-.48
+
+);
+
+// 足と靴
+
+[-.25,.25].forEach(x=>{
+
+    const leg = mesh(
+
+        new THREE.CylinderGeometry(
+
+            .19,.22,.85,12
+
+        ),
+
+        0xe4d5b5,
+
+        golfer
+
+    );
+
+    leg.position.set(
+
+        x,.65,0
+
+    );
+
+    const shoe = mesh(
+
+        new THREE.BoxGeometry(
+
+            .42,.23,.65
+
+        ),
+
+        0xffffff,
+
+        golfer
+
+    );
+
+    shoe.position.set(
+
+        x,.15,-.12
+
+    );
+
+});
+
+// 腕
+
+const armGroup = new THREE.Group();
+
+armGroup.position.set(
+
+    .4,2.1,0
+
+);
+
+golfer.add(armGroup);
+
+const arm = mesh(
+
+    new THREE.CapsuleGeometry(
+
+        .14,.65,4,10
+
+    ),
+
+    0xffcf9f,
+
+    armGroup
+
+);
+
+arm.position.set(
+
+    .1,-.35,0
+
+);
+
+arm.rotation.z = -.3;
+
+// クラブ
+
+const golfClub = mesh(
+
+    new THREE.CylinderGeometry(
+
+        .025,.025,1.65,8
+
+    ),
+
+    0xdde5e9,
+
+    armGroup
+
+);
+
+golfClub.position.set(
+
+    .2,-1.2,-.15
+
+);
+
+golfClub.rotation.z = .2;
+
+const clubHead = mesh(
+
+    new THREE.BoxGeometry(
+
+        .48,.2,.3
+
+    ),
+
+    0x404b54,
+
+    armGroup
+
+);
+
+clubHead.position.set(
+
+    .36,-2,-.15
+
+);
+
+// =================================
+
+// 狙う方向のライン
+
+// =================================
+
+const aimLine = new THREE.Line(
+
+    new THREE.BufferGeometry(),
+
+    new THREE.LineBasicMaterial({
+
+        color:0xffff66
+
+    })
+
+);
+
+scene.add(aimLine);
+
+// =================================
+
+// 距離・方向計算
+
+// =================================
+
+function target(){
+
+    const h = holes[holeIndex];
+
+    return new THREE.Vector3(
+
+        h.greenX,
+
+        .28,
+
+        -h.length
+
+    );
+
+}
+
+function remaining(){
+
+    const t = target();
+
+    return Math.hypot(
+
+        t.x-ball.position.x,
+
+        t.z-ball.position.z
+
+    );
+
+}
+
+function baseAngle(){
+
+    const t = target();
+
+    return Math.atan2(
+
+        t.x-ball.position.x,
+
+        -(t.z-ball.position.z)
+
+    );
+
+}
+
+function inside(x,z,obj){
+
+    return (
+
+        Math.pow(
+
+            (x-obj.x)/obj.rx,2
+
+        )
+
+        +
+
+        Math.pow(
+
+            (z-obj.z)/obj.rz,2
+
+        )
+
+    )<1;
+
+}
+
+// =================================
+
+// 地面の判定
+
+// =================================
+
+function getLie(x,z){
+
+    const h = holes[holeIndex];
+
+    for(const p of h.ponds){
+
+        if(inside(x,z,p)){
+
+            return "池";
+
+        }
+
+    }
+
+    for(const b of h.bunkers){
+
+        if(inside(x,z,b)){
+
+            return "バンカー";
+
+        }
+
+    }
+
+    if(
+
+        Math.hypot(
+
+            x-h.greenX,
+
+            z+h.length
+
+        )<17
+
+    ){
+
+        return "グリーン";
+
+    }
+
+    if(Math.abs(x)>20){
+
+        return "ラフ";
+
+    }
+
+    return "フェアウェイ";
+
+}
+
+// =================================
+
+// クラブ自動選択
+
+// =================================
+
+function autoClub(){
+
+    const d = remaining();
+
+    if(lie==="グリーン"||d<15){
+
+        clubIndex=5;
+
+    }else if(lie==="バンカー"){
+
+        clubIndex=4;
+
+    }else if(d>215){
+
+        clubIndex=0;
+
+    }else if(d>175){
+
+        clubIndex=1;
+
+    }else if(d>120){
+
+        clubIndex=2;
+
+    }else if(d>75){
+
+        clubIndex=3;
+
+    }else{
+
+        clubIndex=4;
+
+    }
+
+}
+
+// =================================
+
+// 画面情報の更新
+
+// =================================
+
+function updateHUD(){
+
+    const h = holes[holeIndex];
+
+    $("hole").textContent =
+
+        (holeIndex+1)
+
+        +"H PAR "+h.par;
+
+    $("distance").textContent =
+
+        "残り "+
+
+        remaining().toFixed(
+
+            remaining()<20?1:0
+
+        )+" yd";
+
+    $("stroke").textContent =
+
+        (strokes+1)+"打目";
+
+    $("lie").textContent = lie;
+
+    $("clubName").textContent =
+
+        clubs[clubIndex].name+
+
+        " "+clubs[clubIndex].distance+
+
+        "yd";
+
+    const arrows = [
+
+        "↑","↗","→","↘",
+
+        "↓","↙","←","↖"
+
+    ];
+
+    const i = Math.round(
+
+        windAngle/(Math.PI/4)
+
+    )%8;
+
+    $("wind").innerHTML =
+
+        "風向き "+arrows[i]+
+
+        "<br>風速 "+
+
+        windSpeed.toFixed(1)+
+
+        " m/s";
+
+    const busy =
+
+        flying||phase!==0;
+
+    $("prevClub").disabled=busy;
+
+    $("nextClub").disabled=busy;
+
+    $("left").disabled=busy;
+
+    $("right").disabled=busy;
+
+}
+
+function showMessage(text,seconds=2){
+
+    $("message").textContent=text;
+
+    messageTimer=seconds;
+
+}
+
+// =================================
+
+// ゴルファーの位置
+
+// =================================
+
+function positionGolfer(){
+
+    const angle = baseAngle()+aim;
+
+    golfer.position.set(
+
+        ball.position.x-
+
+        Math.cos(angle)*1.1,
+
+        0,
+
+        ball.position.z-
+
+        Math.sin(angle)*1.1
+
+    );
+
+    golfer.rotation.y=-angle;
+
+    const d = Math.min(
+
+        remaining(),
+
+        clubs[clubIndex].distance
+
+    );
+
+    aimLine.geometry.dispose();
+
+    aimLine.geometry =
+
+        new THREE.BufferGeometry()
+
+        .setFromPoints([
+
+            new THREE.Vector3(
+
+                ball.position.x,
+
+                .1,
+
+                ball.position.z
+
+            ),
+
+            new THREE.Vector3(
+
+                ball.position.x+
+
+                Math.sin(angle)*d,
+
+                .1,
+
+                ball.position.z-
+
+                Math.cos(angle)*d
+
+            )
+
+        ]);
+
+}
+
+// =================================
+
+// ゲージリセット
+
+// =================================
+
+function resetGauge(){
+
+    phase=0;
+
+    gaugeValue=0;
+
+    gaugeDirection=1;
+
+    power=0;
+
+    $("fill").style.width="0%";
+
+    $("cursor").style.left="0%";
+
+    $("powerLabel").textContent=
+
+        "パワー 0%";
+
+    $("shotButton").textContent=
+
+        "ショット開始";
+
+    $("shotButton").disabled=false;
+
+}
+
+// =================================
+
+// ホール開始
+
+// =================================
+
+function startHole(){
+
+    buildCourse();
+
+    ball.position.set(
+
+        0,.28,0
+
+    );
+
+    strokes=0;
+
+    aim=0;
+
+    flying=false;
+
+    playing=true;
+
+    swingTime=0;
+
+    armGroup.rotation.z=0;
+
+    aimLine.visible=true;
+
+    windAngle =
+
+        Math.random()*Math.PI*2;
+
+    windSpeed =
+
+        1+Math.random()*3;
+
+    lie="ティーグラウンド";
+
+    autoClub();
+
+    resetGauge();
+
+    positionGolfer();
+
+    updateHUD();
+
+    $("resultScreen").style.display=
+
+        "none";
+
+    camera.position.set(
+
+        3,5,10
+
+    );
+
+    camera.lookAt(
+
+        0,1,-20
+
+    );
+
+    showMessage(
+
+        holes[holeIndex].name,
+
+        2.5
+
+    );
+
+}
+
+// =================================
+
+// クラブ変更
+
+// =================================
+
+function changeClub(n){
+
+    if(flying||phase!==0){
+
+        return;
+
+    }
+
+    clubIndex =
+
+        (
+
+            clubIndex+n+
+
+            clubs.length
+
+        )%clubs.length;
+
+    positionGolfer();
+
+    updateHUD();
+
+}
+
+// =================================
+
+// 方向変更
+
+// =================================
+
+function changeAim(n){
+
+    if(flying||phase!==0){
+
+        return;
+
+    }
+
+    aim+=n*.035;
+
+    positionGolfer();
+
+}
+
+// =================================
+
+// 2タップ式ショット
+
+// =================================
+
+function hitButton(){
+
+    if(!playing||flying){
+
+        return;
+
+    }
+
+    // 1回目のタップ
+
+    if(phase===0){
+
+        phase=1;
+
+        gaugeValue=0;
+
+        gaugeDirection=1;
+
+        $("shotButton").textContent=
+
+            "パワー決定！";
+
+        showMessage(
+
+            "好きな強さで押そう！",
+
+            3
+
+        );
+
+    }
+
+    // 2回目のタップ
+
+    else if(phase===1){
+
+        power=Math.max(
+
+            .004,
+
+            gaugeValue
+
+        );
+
+        launchBall();
+
+    }
+
+    updateHUD();
+
+}
+
+// =================================
+
+// ゆっくり動くパワーゲージ
+
+// =================================
+
+function updateGauge(dt){
+
+    if(phase!==1){
+
+        return;
+
+    }
+
+    gaugeValue +=
+
+        dt *
+
+        GAUGE_SPEED *
+
+        gaugeDirection;
+
+    if(gaugeValue>=1){
+
+        gaugeValue=1;
+
+        gaugeDirection=-1;
+
+    }
+
+    if(gaugeValue<=0){
+
+        gaugeValue=0;
+
+        gaugeDirection=1;
+
+    }
+
+    const percent =
+
+        Math.round(
+
+            gaugeValue*100
+
+        );
+
+    $("fill").style.width =
+
+        percent+"%";
+
+    $("cursor").style.left =
+
+        percent+"%";
+
+    $("powerLabel").textContent =
+
+        "パワー "+percent+"%";
+
+}
+
+// =================================
+
+// ボールを打つ
+
+// =================================
+
+function launchBall(){
+
+    const club = clubs[clubIndex];
+
+    const direction =
+
+        baseAngle()+aim;
+
+    putting =
+
+        clubIndex===5;
+
+    let distance =
+
+        club.distance*power;
+
+    // ラフによる飛距離低下
+
+    if(lie==="ラフ"){
+
+        distance*=.78;
+
+    }
+
+    // バンカーによる飛距離低下
+
+    if(lie==="バンカー"
+
+       &&!putting){
+
+        distance*=.65;
+
+    }
+
+    // インパクトは自動成功
+
+    if(power>.97){
+
+        showMessage(
+
+            "MAXショット！"
+
+        );
+
+    }else{
+
+        showMessage(
+
+            "ナイスショット！"
+
+        );
+
+    }
+
+    strokes++;
+
+    shotStart.copy(
+
+        ball.position
+
+    );
+
+    shotHeight =
+
+        club.height*power;
+
+    // 風の影響
+
+    const windX = putting
+
+        ?0
+
+        :Math.sin(windAngle)*
+
+        windSpeed*distance*.008;
+
+    const windZ = putting
+
+        ?0
+
+        :-Math.cos(windAngle)*
+
+        windSpeed*distance*.008;
+
+    const airDistance =
+
+        putting
+
+        ?distance
+
+        :distance*.90;
+
+    shotEnd.set(
+
+        shotStart.x+
+
+        Math.sin(direction)*
+
+        airDistance+
+
+        windX,
+
+        .28,
+
+        shotStart.z-
+
+        Math.cos(direction)*
+
+        airDistance+
+
+        windZ
+
+    );
+
+    rollEnd.copy(shotEnd);
+
+    if(!putting){
+
+        rollEnd.x +=
+
+            Math.sin(direction)*
+
+            distance*.10;
+
+        rollEnd.z -=
+
+            Math.cos(direction)*
+
+            distance*.10;
+
+    }
+
+    shotTime=0;
+
+    flightDuration =
+
+        putting
+
+        ?Math.max(.5,distance*.18)
+
+        :1.8+power*1.8;
+
+    rollDuration =
+
+        putting?0:1.25;
+
+    flying=true;
+
+    swingTime=.65;
+
+    phase=0;
+
+    aimLine.visible=false;
+
+    $("shotButton").disabled=true;
+
+    $("shotButton").textContent=
+
+        "飛球中";
+
+    $("powerLabel").textContent=
+
+        "パワー "+
+
+        Math.round(power*100)+"%";
+
+}
+
+// =================================
+
+// スコア名称
+
+// =================================
+
+function scoreName(diff){
+
+    if(strokes===1){
+
+        return "ホールインワン！";
+
+    }
+
+    if(diff<=-3){
+
+        return "アルバトロス！";
+
+    }
+
+    if(diff===-2){
+
+        return "イーグル！";
+
+    }
+
+    if(diff===-1){
+
+        return "バーディー！";
+
+    }
+
+    if(diff===0){
+
+        return "パー！";
+
+    }
+
+    if(diff===1){
+
+        return "ボギー";
+
+    }
+
+    if(diff===2){
+
+        return "ダブルボギー";
+
+    }
+
+    return "+"+diff;
+
+}
+
+// =================================
+
+// ホール終了
+
+// =================================
+
+function finishHole(){
+
+    flying=false;
+
+    playing=false;
+
+    const h = holes[holeIndex];
+
+    const diff = strokes-h.par;
+
+    scores.push({
+
+        hole:holeIndex+1,
+
+        par:h.par,
+
+        strokes:strokes,
+
+        diff:diff
+
+    });
+
+    $("resultTitle").textContent=
+
+        scoreName(diff);
+
+    $("resultText").textContent=
+
+        strokes+"打でホールアウト";
+
+    let html =
+
+        "<tr>"+
+
+        "<th>H</th>"+
+
+        "<th>PAR</th>"+
+
+        "<th>打数</th>"+
+
+        "<th>スコア</th>"+
+
+        "</tr>";
+
+    let total=0;
+
+    scores.forEach(s=>{
+
+        total+=s.diff;
+
+        html +=
+
+            "<tr><td>"+s.hole+
+
+            "</td><td>"+s.par+
+
+            "</td><td>"+s.strokes+
+
+            "</td><td>"+
+
+            (s.diff>0?"+":"")+
+
+            s.diff+
+
+            "</td></tr>";
+
+    });
+
+    html +=
+
+        "<tr>"+
+
+        "<th colspan='3'>合計</th>"+
+
+        "<th>"+
+
+        (total>0?"+":"")+
+
+        total+
+
+        "</th></tr>";
+
+    $("scoreTable").innerHTML=html;
+
+    $("nextHole").textContent=
+
+        holeIndex===holes.length-1
+
+        ?"もう一度プレー"
+
+        :"次のホール";
+
+    $("resultScreen").style.display=
+
+        "flex";
+
+}
+
+// =================================
+
+// ショット終了
+
+// =================================
+
+function finishShot(){
+
+    flying=false;
+
+    const newLie = getLie(
+
+        ball.position.x,
+
+        ball.position.z
+
+    );
+
+    // 池に入った場合
+
+    if(newLie==="池"){
+
+        ball.position.copy(
+
+            shotStart
+
+        );
+
+        strokes++;
+
+        lie=getLie(
+
+            ball.position.x,
+
+            ball.position.z
+
+        );
+
+        showMessage(
+
+            "池に入りました +1打"
+
+        );
+
+    }
+
+    // OBの場合
+
+    else if(
+
+        Math.abs(ball.position.x)>95
+
+        ||
+
+        ball.position.z>45
+
+        ||
+
+        ball.position.z<
+
+        -holes[holeIndex].length-55
+
+    ){
+
+        ball.position.copy(
+
+            shotStart
+
+        );
+
+        strokes++;
+
+        lie=getLie(
+
+            ball.position.x,
+
+            ball.position.z
+
+        );
+
+        showMessage(
+
+            "OB +1打"
+
+        );
+
+    }else{
+
+        lie=newLie;
+
+        if(remaining()<.8){
+
+            ball.position.copy(
+
+                target()
+
+            );
+
+            finishHole();
+
+            return;
+
+        }
+
+        showMessage(lie);
+
+    }
+
+    aim=0;
+
+    autoClub();
+
+    resetGauge();
+
+    aimLine.visible=true;
+
+    positionGolfer();
+
+    updateHUD();
+
+}
+
+// =================================
+
+// ボールの軌道
+
+// =================================
+
+function updateFlight(dt){
+
+    const oldPosition =
+
+        ball.position.clone();
+
+    shotTime+=dt;
+
+    const p = Math.min(
+
+        1,
+
+        shotTime/flightDuration
+
+    );
+
+    if(p<1){
+
+        const t = putting
+
+            ?1-Math.pow(1-p,2)
+
+            :p;
+
+        ball.position.lerpVectors(
+
+            shotStart,
+
+            shotEnd,
+
+            t
+
+        );
+
+        if(!putting){
+
+            ball.position.y =
+
+                .28+
+
+                Math.sin(Math.PI*p)*
+
+                shotHeight;
+
+        }
+
+    }else if(
+
+        shotTime<
+
+        flightDuration+rollDuration
+
+    ){
+
+        const t =
+
+            (shotTime-flightDuration)/
+
+            rollDuration;
+
+        ball.position.lerpVectors(
+
+            shotEnd,
+
+            rollEnd,
+
+            1-Math.pow(1-t,2)
+
+        );
+
+        ball.position.y =
+
+            .28+
+
+            Math.abs(
+
+                Math.sin(t*9)
+
+            )*
+
+            (1-t)*.65;
+
+    }else{
+
+        ball.position.copy(rollEnd);
+
+    }
+
+    // パターがカップを通過したか判定
+
+    if(putting){
+
+        const t = target();
+
+        const dx =
+
+            ball.position.x-
+
+            oldPosition.x;
+
+        const dz =
+
+            ball.position.z-
+
+            oldPosition.z;
+
+        const lengthSquared =
+
+            dx*dx+dz*dz;
+
+        let u=0;
+
+        if(lengthSquared>0){
+
+            u =
+
+                (
+
+                    (t.x-oldPosition.x)*dx+
+
+                    (t.z-oldPosition.z)*dz
+
+                )/lengthSquared;
+
+            u=Math.max(
+
+                0,Math.min(1,u)
+
+            );
+
+        }
+
+        const nearestX =
+
+            oldPosition.x+dx*u;
+
+        const nearestZ =
+
+            oldPosition.z+dz*u;
+
+        const cupDistance =
+
+            Math.hypot(
+
+                nearestX-t.x,
+
+                nearestZ-t.z
+
+            );
+
+        if(cupDistance<.55){
+
+            ball.position.copy(t);
+
+            finishHole();
+
+            return;
+
+        }
+
+    }
+
+    if(
+
+        shotTime>=
+
+        flightDuration+rollDuration
+
+    ){
+
+        finishShot();
+
+    }
+
+}
+
+// =================================
+
+// ミニマップ
+
+// =================================
+
+const mini=$("minimap");
+
+const mctx=mini.getContext("2d");
+
+function drawMap(){
+
+    const h = holes[holeIndex];
+
+    const scale =
+
+        190/(h.length+40);
+
+    const mx=x=>75+x*.7;
+
+    const mz=z=>215+z*scale;
+
+    mctx.fillStyle="#39773b";
+
+    mctx.fillRect(
+
+        0,0,150,240
+
+    );
+
+    mctx.fillStyle="#94c96a";
+
+    mctx.fillRect(
+
+        60,
+
+        mz(-h.length),
+
+        30,
+
+        h.length*scale
+
+    );
+
+    function oval(
+
+        x,z,rx,rz,color
+
+    ){
+
+        mctx.fillStyle=color;
+
+        mctx.beginPath();
+
+        mctx.ellipse(
+
+            mx(x),
+
+            mz(z),
+
+            rx*.7,
+
+            rz*scale,
+
+            0,
+
+            0,
+
+            Math.PI*2
+
+        );
+
+        mctx.fill();
+
+    }
+
+    oval(
+
+        h.greenX,
+
+        -h.length,
+
+        18,19,
+
+        "#7ee56e"
+
+    );
+
+    h.bunkers.forEach(b=>{
+
+        oval(
+
+            b.x,b.z,
+
+            b.rx,b.rz,
+
+            "#eed5a1"
+
+        );
+
+    });
+
+    h.ponds.forEach(p=>{
+
+        oval(
+
+            p.x,p.z,
+
+            p.rx,p.rz,
+
+            "#65baf0"
+
+        );
+
+    });
+
+    mctx.strokeStyle="white";
+
+    mctx.lineWidth=1;
+
+    mctx.beginPath();
+
+    mctx.moveTo(
+
+        mx(ball.position.x),
+
+        mz(ball.position.z)
+
+    );
+
+    mctx.lineTo(
+
+        mx(h.greenX),
+
+        mz(-h.length)
+
+    );
+
+    mctx.stroke();
+
+    oval(
+
+        h.greenX,
+
+        -h.length,
+
+        4,5,
+
+        "#ff4545"
+
+    );
+
+    // ボールの位置
+
+    mctx.fillStyle="white";
+
+    mctx.beginPath();
+
+    mctx.arc(
+
+        mx(ball.position.x),
+
+        mz(ball.position.z),
+
+        4,
+
+        0,
+
+        Math.PI*2
+
+    );
+
+    mctx.fill();
+
+}
+
+// =================================
+
+// カメラ
+
+// =================================
+
+const cameraGoal =
+
+    new THREE.Vector3();
+
+const lookGoal =
+
+    new THREE.Vector3();
+
+function updateCamera(dt){
+
+    const a = baseAngle()+aim;
+
+    const b = ball.position;
+
+    // 上空視点
+
+    if(cameraMode===1){
+
+        cameraGoal.set(
+
+            b.x+45,
+
+            55,
+
+            b.z+45
+
+        );
+
+        lookGoal.set(
+
+            b.x,
+
+            0,
+
+            b.z-20
+
+        );
+
+    }
+
+    // ボール追従
+
+    else if(flying){
+
+        cameraGoal.set(
+
+            b.x+7,
+
+            b.y+5,
+
+            b.z+13
+
+        );
+
+        lookGoal.set(
+
+            b.x,
+
+            b.y,
+
+            b.z-5
+
+        );
+
+    }
+
+    // 通常視点
+
+    else{
+
+        const dist =
+
+            lie==="グリーン"
+
+            ?7:10;
+
+        cameraGoal.set(
+
+            b.x-Math.sin(a)*dist+3,
+
+            lie==="グリーン"
+
+            ?4:5,
+
+            b.z+Math.cos(a)*dist
+
+        );
+
+        lookGoal.set(
+
+            b.x+Math.sin(a)*12,
+
+            1.3,
+
+            b.z-Math.cos(a)*12
+
+        );
+
+    }
+
+    camera.position.lerp(
+
+        cameraGoal,
+
+        Math.min(1,dt*4)
+
+    );
+
+    camera.lookAt(lookGoal);
+
+}
+
+// =================================
+
+// アニメーション
+
+// =================================
+
+let last=performance.now();
+
+function animate(now){
+
+    requestAnimationFrame(animate);
+
+    const dt = Math.min(
+
+        .05,
+
+        (now-last)/1000
+
+    );
+
+    last=now;
+
+    if(playing){
+
+        // パワーゲージ
+
+        if(phase===1&&!flying){
+
+            updateGauge(dt);
+
+        }
+
+        // ボールの飛行
+
+        if(flying){
+
+            updateFlight(dt);
+
+            $("distance").textContent=
+
+                "残り "+
+
+                remaining().toFixed(
+
+                    remaining()<20?1:0
+
+                )+
+
+                " yd";
+
+        }
+
+        // スイング
+
+        if(swingTime>0){
+
+            swingTime-=dt;
+
+            const t =
+
+                Math.max(
+
+                    0,swingTime
+
+                )/.65;
+
+            armGroup.rotation.z =
+
+                Math.sin(
+
+                    t*Math.PI
+
+                )*2.8;
+
+        }else{
+
+            armGroup.rotation.z=0;
+
+        }
+
+        // メッセージ
+
+        if(messageTimer>0){
+
+            messageTimer-=dt;
+
+            if(messageTimer<=0){
+
+                $("message").textContent=
+
+                    "";
+
+            }
+
+        }
+
+        updateCamera(dt);
+
+        drawMap();
+
+    }
+
+    renderer.render(
+
+        scene,camera
+
+    );
+
+}
+
+// =================================
+
+// ボタン操作
+
+// =================================
+
+$("gameStart").addEventListener(
+
+    "click",()=>{
+
+        $("startScreen").style.display=
+
+            "none";
+
+        holeIndex=0;
+
+        scores=[];
+
+        startHole();
+
+    }
+
+);
+
+$("shotButton").addEventListener(
+
+    "click",
+
+    hitButton
+
+);
+
+$("prevClub").addEventListener(
+
+    "click",
+
+    ()=>changeClub(-1)
+
+);
+
+$("nextClub").addEventListener(
+
+    "click",
+
+    ()=>changeClub(1)
+
+);
+
+$("left").addEventListener(
+
+    "click",
+
+    ()=>changeAim(-1)
+
+);
+
+$("right").addEventListener(
+
+    "click",
+
+    ()=>changeAim(1)
+
+);
+
+$("viewButton").addEventListener(
+
+    "click",()=>{
+
+        cameraMode=
+
+            1-cameraMode;
+
+    }
+
+);
+
+$("nextHole").addEventListener(
+
+    "click",()=>{
+
+        holeIndex++;
+
+        if(holeIndex>=holes.length){
+
+            holeIndex=0;
+
+            scores=[];
+
+        }
+
+        startHole();
+
+    }
+
+);
+
+// =================================
+
+// パソコンのキーボード操作
+
+// =================================
+
+document.addEventListener(
+
+    "keydown",e=>{
+
+        if(!playing||e.repeat){
+
+            return;
+
+        }
+
+        if(e.code==="Space"){
+
+            e.preventDefault();
+
+            hitButton();
+
+        }
+
+        if(e.code==="ArrowLeft"){
+
+            e.preventDefault();
+
+            changeAim(-1);
+
+        }
+
+        if(e.code==="ArrowRight"){
+
+            e.preventDefault();
+
+            changeAim(1);
+
+        }
+
+    }
+
+);
+
+// =================================
+
+// 画面サイズ変更
+
+// =================================
+
+window.addEventListener(
+
+    "resize",()=>{
+
+        camera.aspect =
+
+            innerWidth/innerHeight;
+
+        camera.updateProjectionMatrix();
+
+        renderer.setSize(
+
+            innerWidth,
+
+            innerHeight
+
+        );
+
+    }
+
+);
+
+// =================================
+
+// 初期設定
+
+// =================================
+
+buildCourse();
+
+ball.position.set(
+
+    0,.28,0
+
+);
+
+positionGolfer();
+
+camera.position.set(
+
+    4,6,12
+
+);
+
+camera.lookAt(
+
+    0,1,-20
+
+);
+
+requestAnimationFrame(animate);
+
+}
+
+</script>
+
+</body>
+
+</html>
