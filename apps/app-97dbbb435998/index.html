@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>アハ体験クイズ</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 16px;
+    font-family: -apple-system, BlinkMacSystemFont,
+                 "Hiragino Sans", sans-serif;
+    background: #eef3f8;
+    color: #243447;
+    text-align: center;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+}
+
+h1 {
+    font-size: clamp(24px, 4vw, 38px);
+    margin: 10px 0;
+}
+
+.description {
+    font-size: 16px;
+    line-height: 1.7;
+}
+
+.settings {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 18px 0;
+}
+
+select {
+    font-size: 16px;
+    padding: 12px;
+    border: 1px solid #b7c5d3;
+    border-radius: 10px;
+    background: white;
+}
+
+.screen {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 16px;
+    background: white;
+    box-shadow: 0 4px 15px #0002;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.timer {
+    font-size: 24px;
+    font-weight: bold;
+    margin: 14px 0 8px;
+    font-variant-numeric: tabular-nums;
+}
+
+.progress {
+    height: 10px;
+    background: #d5dfe9;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+#bar {
+    height: 100%;
+    width: 0%;
+    background: #3182ce;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 18px 0;
+}
+
+button {
+    border: none;
+    border-radius: 12px;
+    padding: 14px 20px;
+    min-height: 48px;
+    color: white;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:active {
+    opacity: 0.75;
+}
+
+button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.start {
+    background: #26965d;
+}
+
+.pause {
+    background: #dc901f;
+}
+
+.reset {
+    background: #64748b;
+}
+
+.answer {
+    background: #d64545;
+}
+
+.compare {
+    background: #805ad5;
+}
+
+.next {
+    background: #2878c8;
+}
+
+#message {
+    padding: 16px;
+    background: white;
+    border-radius: 12px;
+    font-size: 19px;
+    font-weight: bold;
+    line-height: 1.6;
+    min-height: 62px;
+}
+
+.note {
+    color: #64748b;
+    font-size: 13px;
+    margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>アハ体験クイズ</h1>
+
+<p class="description">
+イラストの中で、1か所だけが変化します。<br>
+どこが変わったか、よく観察しましょう！
+</p>
+
+<div class="settings">
+
+<label for="question">問題：</label>
+
+<select id="question">
+    <option value="0">第1問　公園</option>
+    <option value="1">第2問　海辺</option>
+    <option value="2">第3問　街並み</option>
+    <option value="3">第4問　雪景色</option>
+    <option value="4">第5問　夜のキャンプ</option>
+</select>
+
+<label for="level">難易度：</label>
+
+<select id="level">
+    <option value="easy">簡単（30秒）</option>
+    <option value="normal" selected>
+        普通（45秒）
+    </option>
+    <option value="hard">難しい（60秒）</option>
+</select>
+
+</div>
+
+<div class="screen">
+    <canvas id="canvas"
+            width="960"
+            height="540"
+            aria-label="アハ体験のイラスト">
+    </canvas>
+</div>
+
+<div class="timer" id="timer">残り45秒</div>
+
+<div class="progress">
+    <div id="bar"></div>
+</div>
+
+<div class="controls">
+
+<button id="startButton" class="start">
+    ▶ スタート
+</button>
+
+<button id="pauseButton" class="pause">
+    Ⅱ 一時停止
+</button>
+
+<button id="resetButton" class="reset">
+    ↺ 最初から
+</button>
+
+<button id="answerButton" class="answer">
+    正解を見る
+</button>
+
+<button id="compareButton" class="compare">
+    変化前・後を比較
+</button>
+
+<button id="nextButton" class="next">
+    次の問題 ▶
+</button>
+
+</div>
+
+<div id="message" aria-live="polite">
+    スタートボタンを押してください。
+</div>
+
+<p class="note">
+観察力トレーニング・アハ体験教材
+</p>
+
+</div>
+
+<script>
+"use strict";
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const question = document.getElementById("question");
+const level = document.getElementById("level");
+const timer = document.getElementById("timer");
+const bar = document.getElementById("bar");
+const message = document.getElementById("message");
+
+const startButton =
+    document.getElementById("startButton");
+
+const pauseButton =
+    document.getElementById("pauseButton");
+
+const resetButton =
+    document.getElementById("resetButton");
+
+const answerButton =
+    document.getElementById("answerButton");
+
+const compareButton =
+    document.getElementById("compareButton");
+
+const nextButton =
+    document.getElementById("nextButton");
+
+let currentQuestion = 0;
+let elapsed = 0;
+let running = false;
+let lastTime = 0;
+let animationId = null;
+let showAnswer = false;
+let compareMode = false;
+let compareAfter = false;
+
+const modes = {
+    easy: {
+        total: 30,
+        start: 5,
+        end: 20
+    },
+    normal: {
+        total: 45,
+        start: 5,
+        end: 30
+    },
+    hard: {
+        total: 60,
+        start: 5,
+        end: 45
+    }
+};
+
+const answers = [
+    {
+        text: "ベンチの上のかばんの色が変わりました！",
+        x: 605, y: 340, r: 42
+    },
+    {
+        text: "砂浜の貝殻が消えました！",
+        x: 745, y: 448, r: 38
+    },
+    {
+        text: "右側の建物の窓の色が変わりました！",
+        x: 785, y: 205, r: 42
+    },
+    {
+        text: "雪だるまの帽子が小さくなりました！",
+        x: 660, y: 230, r: 65
+    },
+    {
+        text: "夜空の星が1つ消えました！",
+        x: 725, y: 95, r: 30
+    }
+];
+
+function circle(x, y, r, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+function rect(x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+}
+
+function ellipse(x, y, rx, ry, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+function line(x1, y1, x2, y2, color, width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+}
+
+function triangle(x1, y1, x2, y2, x3, y3, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.lineTo(x3, y3);
+    ctx.closePath();
+    ctx.fill();
+}
+
+function cloud(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    ellipse(0, 12, 65, 24, "#ffffff");
+    circle(-25, 0, 30, "#ffffff");
+    circle(15, -10, 38, "#ffffff");
+    circle(48, 8, 23, "#ffffff");
+
+    ctx.restore();
+}
+
+function tree(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    rect(-14, -95, 28, 95, "#896044");
+    circle(-40, -125, 48, "#459d59");
+    circle(35, -135, 48, "#368c4a");
+    circle(0, -175, 55, "#59b969");
+    circle(0, -120, 48, "#4ca85d");
+
+    ctx.restore();
+}
+
+function flower(x, y, color) {
+    line(x, y, x, y + 20, "#43884b", 3);
+
+    for (let i = 0; i < 5; i++) {
+        const a = i * Math.PI * 2 / 5;
+        circle(
+            x + Math.cos(a) * 7,
+            y + Math.sin(a) * 7,
+            5,
+            color
+        );
+    }
+
+    circle(x, y, 4, "#f6cb42");
+}
+
+function star(x, y, size, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+
+    for (let i = 0; i < 10; i++) {
+        const angle =
+            -Math.PI / 2 + i * Math.PI / 5;
+
+        const r = i % 2 === 0 ?
+            size : size * 0.4;
+
+        const px = x + Math.cos(angle) * r;
+        const py = y + Math.sin(angle) * r;
+
+        if (i === 0) {
+            ctx.moveTo(px, py);
+        } else {
+            ctx.lineTo(px, py);
+        }
+    }
+
+    ctx.closePath();
+    ctx.fill();
+}
+
+function mixColor(a, b, p) {
+    const color = a.map((v, i) =>
+        Math.round(v + (b[i] - v) * p)
+    );
+
+    return "rgb(" + color.join(",") + ")";
+}
+
+// 第1問：公園
+
+function drawPark(p) {
+    rect(0, 0, 960, 540, "#a9dff5");
+
+    circle(830, 80, 46, "#ffe17b");
+
+    cloud(160, 85, 1);
+    cloud(440, 65, 0.8);
+    cloud(700, 125, 0.65);
+
+    ellipse(180, 330, 280, 150, "#a4d28a");
+    ellipse(750, 340, 360, 155, "#8fc778");
+
+    rect(0, 320, 960, 220, "#80c76c");
+
+    ellipse(480, 620, 590, 190, "#e9d1a8");
+
+    tree(120, 340, 1.05);
+    tree(340, 335, 0.75);
+    tree(850, 365, 1.2);
+
+    // ベンチ
+    rect(490, 280, 230, 22, "#b88046");
+    rect(490, 310, 230, 22, "#b88046");
+    rect(480, 355, 250, 22, "#9a6036");
+    rect(500, 377, 16, 48, "#53606a");
+    rect(695, 377, 16, 48, "#53606a");
+
+    // 変化するかばん
+    ctx.strokeStyle = "#5c5260";
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(605, 323, 15, Math.PI, 0);
+    ctx.stroke();
+
+    rect(
+        578, 323, 54, 40,
+        mixColor(
+            [221, 153, 57],
+            [92, 145, 188],
+            p
+        )
+    );
+
+    rect(598, 336, 14, 10, "#e9d9bb");
+
+    // 花
+    for (let i = 0; i < 12; i++) {
+        flower(
+            35 + i * 78,
+            395 + (i % 3) * 17,
+            i % 2 === 0 ? "#ef83a6" : "#ffffff"
+        );
+    }
+
+    // ボール
+    circle(270, 470, 30, "#e66b59");
+    circle(260, 460, 9, "#f6c6ad");
+}
+
+// 第2問：海辺
+
+function drawBeach(p) {
+    rect(0, 0, 960, 540, "#a8e1f5");
+
+    circle(150, 90, 48, "#ffe08a");
+
+    cloud(440, 75, 0.9);
+    cloud(760, 100, 0.8);
+
+    rect(0, 215, 960, 180, "#56b9d8");
+    rect(0, 315, 960, 80, "#80d5df");
+
+    for (let i = 0; i < 10; i++) {
+        ellipse(
+            i * 110, 353, 70, 8, "#e6f7ef"
+        );
+    }
+
+    rect(0, 370, 960, 170, "#f3d59e");
+
+    // パラソル
+    line(260, 250, 260, 458, "#986743", 9);
+
+    ctx.fillStyle = "#ef786a";
+    ctx.beginPath();
+    ctx.arc(260, 290, 112, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    triangle(
+        260, 178, 220, 290,
+        300, 290, "#fff1da"
+    );
+
+    // ビーチボール
+    circle(430, 435, 40, "#e97557");
+    ellipse(430, 435, 15, 39, "#faf7df");
+    circle(430, 405, 8, "#4c9fd1");
+
+    // バケツ
+    rect(560, 420, 55, 58, "#57a8cb");
+    ellipse(587, 420, 29, 9, "#377b9c");
+
+    // 固定された貝殻
+    ellipse(120, 475, 21, 11, "#d99b91");
+    ellipse(850, 490, 19, 10, "#f6efdf");
+
+    // 徐々に消える貝殻
+    ctx.save();
+    ctx.globalAlpha = 1 - p;
+
+    ellipse(745, 448, 24, 15, "#cc8e83");
+
+    for (let i = -2; i <= 2; i++) {
+        line(
+            745, 459,
+            745 + i * 9, 438,
+            "#f2c6b3", 2
+        );
+    }
+
+    ctx.restore();
+
+    // ヒトデ
+    star(650, 500, 23, "#df8b56");
+}
+
+// 第3問：街並み
+
+function drawTown(p) {
+    rect(0, 0, 960, 540, "#bedef1");
+
+    cloud(180, 65, 0.8);
+    cloud(600, 55, 0.85);
+
+    const buildings = [
+        {
+            x: 40, y: 210, w: 160,
+            h: 180, color: "#e5ac82"
+        },
+        {
+            x: 225, y: 150, w: 180,
+            h: 240, color: "#b4c0d9"
+        },
+        {
+            x: 440, y: 235, w: 190,
+            h: 155, color: "#e9c879"
+        },
+        {
+            x: 675, y: 130, w: 230,
+            h: 260, color: "#9dc1b4"
+        }
+    ];
+
+    buildings.forEach(b => {
+        rect(b.x, b.y, b.w, b.h, b.color);
+
+        rect(
+            b.x - 8, b.y - 12,
+            b.w + 16, 15, "#677987"
+        );
+
+        for (
+            let wy = b.y + 45;
+            wy < 350;
+            wy += 65
+        ) {
+            for (
+                let wx = b.x + 25;
+                wx < b.x + b.w - 45;
+                wx += 65
+            ) {
+                rect(wx, wy, 42, 40, "#688ca5");
+
+                line(
+                    wx + 21, wy,
+                    wx + 21, wy + 40,
+                    "#e9edf1", 3
+                );
+            }
+        }
+    });
+
+    // 変化する窓
+    rect(
+        765, 185, 42, 40,
+        mixColor(
+            [104, 140, 165],
+            [225, 184, 91],
+            p
+        )
+    );
+
+    line(786, 185, 786, 225, "#e9edf1", 3);
+
+    rect(0, 390, 960, 40, "#d8d5cb");
+    rect(0, 430, 960, 110, "#687784");
+
+    for (let x = 20; x < 960; x += 120) {
+        rect(x, 482, 65, 6, "#ffffff");
+    }
+
+    // 自動車
+    rect(260, 430, 150, 42, "#d76a60");
+    rect(290, 405, 88, 35, "#d76a60");
+    rect(300, 410, 65, 24, "#b8dff0");
+
+    circle(290, 472, 16, "#344454");
+    circle(380, 472, 16, "#344454");
+
+    tree(925, 425, 0.65);
+}
+
+// 第4問：雪景色
+
+function drawSnow(p) {
+    rect(0, 0, 960, 540, "#c4dced");
+
+    cloud(170, 70, 0.9);
+    cloud(650, 90, 1.0);
+
+    triangle(
+        0, 340, 220, 100,
+        440, 340, "#a8bdcf"
+    );
+
+    triangle(
+        330, 340, 600, 85,
+        900, 340, "#a0b7ca"
+    );
+
+    triangle(
+        495, 185, 600, 85,
+        705, 185, "#f8fbff"
+    );
+
+    rect(0, 340, 960, 200, "#f4f8fc");
+
+    // 雪の積もった木
+    for (let i = 0; i < 4; i++) {
+        const x = 80 + i * 120;
+
+        rect(x - 10, 275, 20, 120, "#897467");
+
+        triangle(
+            x - 65, 330, x, 185,
+            x + 65, 330, "#477f73"
+        );
+
+        triangle(
+            x - 50, 290, x, 185,
+            x + 50, 290, "#f6fbff"
+        );
+    }
+
+    // 雪だるま
+    circle(660, 395, 83, "#ffffff");
+    circle(660, 290, 58, "#ffffff");
+
+    circle(640, 280, 5, "#344454");
+    circle(680, 280, 5, "#344454");
+
+    triangle(
+        660, 292, 705, 300,
+        660, 305, "#e99547"
+    );
+
+    circle(660, 365, 7, "#6c8191");
+    circle(660, 395, 7, "#6c8191");
+    circle(660, 425, 7, "#6c8191");
+
+    line(590, 365, 530, 325, "#987454", 7);
+    line(730, 365, 790, 325, "#987454", 7);
+
+    rect(605, 330, 110, 18, "#d87979");
+    rect(690, 345, 20, 60, "#d87979");
+
+    // 徐々に小さくなる帽子
+    ctx.save();
+
+    ctx.translate(660, 237);
+    const scale = 1 - p * 0.45;
+    ctx.scale(scale, scale);
+
+    rect(-36, -55, 72, 55, "#596475");
+    rect(-53, -5, 106, 14, "#596475");
+    rect(-36, -15, 72, 10, "#b46c65");
+
+    ctx.restore();
+
+    for (let i = 0; i < 20; i++) {
+        circle(
+            (i * 137 + 30) % 960,
+            15 + (i * 53) % 310,
+            3 + i % 3,
+            "#ffffff"
+        );
+    }
+}
+
+// 第5問：夜のキャンプ
+
+function drawCamp(p) {
+    rect(0, 0, 960, 540, "#253957");
+
+    circle(150, 100, 48, "#f8e9b0");
+    circle(170, 83, 43, "#253957");
+
+    const stars = [
+        [70, 40], [280, 65], [390, 115],
+        [520, 45], [650, 150], [820, 50],
+        [900, 140], [325, 185], [550, 200],
+        [95, 200], [450, 60], [850, 220]
+    ];
+
+    stars.forEach((s, i) => {
+        star(s[0], s[1], 6 + i % 4, "#f8e8b6");
+    });
+
+    // 徐々に消える星
+    ctx.save();
+    ctx.globalAlpha = 1 - p;
+    star(725, 95, 11, "#f8e8b6");
+    ctx.restore();
+
+    triangle(
+        0, 350, 240, 160,
+        500, 350, "#354f63"
+    );
+
+    triangle(
+        350, 350, 700, 140,
+        960, 350, "#30485c"
+    );
+
+    rect(0, 340, 960, 200, "#3b6255");
+
+    for (let i = 0; i < 5; i++) {
+        const x = i * 205 + 45;
+
+        rect(x - 8, 265, 16, 105, "#665b50");
+
+        triangle(
+            x - 55, 315, x, 185,
+            x + 55, 315, "#284b43"
+        );
+
+        triangle(
+            x - 45, 260, x, 150,
+            x + 45, 260, "#31594d"
+        );
+    }
+
+    // テント
+    triangle(
+        140, 460, 310, 285,
+        480, 460, "#d99c55"
+    );
+
+    triangle(
+        310, 285, 365, 460,
+        480, 460, "#b87940"
+    );
+
+    triangle(
+        265, 460, 310, 340,
+        355, 460, "#5b4c48"
+    );
+
+    // たき火
+    ellipse(650, 452, 95, 24, "#315449");
+
+    line(600, 450, 700, 425, "#9d7754", 16);
+    line(600, 425, 700, 450, "#b28b64", 16);
+
+    triangle(
+        600, 430, 650, 345,
+        700, 430, "#ed8551"
+    );
+
+    triangle(
+        625, 430, 655, 382,
+        677, 430, "#ffcf70"
+    );
+
+    // ランタン
+    rect(785, 380, 38, 55, "#dfbb6b");
+    rect(780, 375, 48, 10, "#52656b");
+    rect(780, 435, 48, 10, "#52656b");
+    rect(794, 390, 20, 35, "#fff1b7");
+}
+
+const scenes = [
+    drawPark,
+    drawBeach,
+    drawTown,
+    drawSnow,
+    drawCamp
+];
+
+function getProgress() {
+    const mode = modes[level.value];
+
+    if (elapsed <= mode.start) {
+        return 0;
+    }
+
+    if (elapsed >= mode.end) {
+        return 1;
+    }
+
+    return (
+        (elapsed - mode.start) /
+        (mode.end - mode.start)
+    );
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    let p = getProgress();
+
+    if (showAnswer) {
+        p = 1;
+    }
+
+    if (compareMode) {
+        p = compareAfter ? 1 : 0;
+    }
+
+    scenes[currentQuestion](p);
+
+    if (showAnswer) {
+        const a = answers[currentQuestion];
+
+        ctx.strokeStyle = "#ff2929";
+        ctx.lineWidth = 7;
+
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+}
+
+function updateTimer() {
+    const total = modes[level.value].total;
+
+    timer.textContent =
+        "残り" +
+        Math.max(0, Math.ceil(total - elapsed)) +
+        "秒";
+
+    bar.style.width =
+        Math.min(100, elapsed / total * 100) + "%";
+}
+
+function updateButtons() {
+    startButton.disabled = running;
+    pauseButton.disabled = !running;
+
+    startButton.textContent =
+        elapsed > 0 &&
+        elapsed < modes[level.value].total &&
+        !showAnswer &&
+        !compareMode
+        ? "▶ 再開"
+        : "▶ スタート";
+
+    compareButton.textContent = compareMode
+        ? (
+            compareAfter
+            ? "変化前を見る"
+            : "変化後を見る"
+        )
+        : "変化前・後を比較";
+}
+
+function stopAnimation() {
+    running = false;
+
+    if (animationId !== null) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+    }
+
+    updateButtons();
+}
+
+function animate(now) {
+    if (!running) {
+        return;
+    }
+
+    if (lastTime !== 0) {
+        elapsed += (now - lastTime) / 1000;
+    }
+
+    lastTime = now;
+
+    const total = modes[level.value].total;
+
+    if (elapsed >= total) {
+        elapsed = total;
+
+        draw();
+        updateTimer();
+        stopAnimation();
+
+        message.textContent =
+            "終了！ どこが変わったか分かりましたか？";
+
+        return;
+    }
+
+    draw();
+    updateTimer();
+
+    animationId = requestAnimationFrame(animate);
+}
+
+function startGame() {
+    if (running) {
+        return;
+    }
+
+    if (
+        elapsed >= modes[level.value].total ||
+        showAnswer ||
+        compareMode
+    ) {
+        elapsed = 0;
+    }
+
+    showAnswer = false;
+    compareMode = false;
+    lastTime = 0;
+    running = true;
+
+    message.textContent =
+        "イラストをよく観察しましょう！";
+
+    draw();
+    updateTimer();
+    updateButtons();
+
+    animationId = requestAnimationFrame(animate);
+}
+
+function pauseGame() {
+    stopAnimation();
+
+    message.textContent =
+        "一時停止中です。再開ボタンで続けられます。";
+}
+
+function resetGame() {
+    stopAnimation();
+
+    elapsed = 0;
+    lastTime = 0;
+    showAnswer = false;
+    compareMode = false;
+    compareAfter = false;
+
+    message.textContent =
+        "スタートボタンを押してください。";
+
+    draw();
+    updateTimer();
+    updateButtons();
+}
+
+function revealAnswer() {
+    stopAnimation();
+
+    compareMode = false;
+    showAnswer = true;
+
+    draw();
+
+    message.textContent =
+        "正解：" + answers[currentQuestion].text;
+
+    updateButtons();
+}
+
+function compareImages() {
+    stopAnimation();
+
+    showAnswer = false;
+
+    if (!compareMode) {
+        compareMode = true;
+        compareAfter = false;
+    } else {
+        compareAfter = !compareAfter;
+    }
+
+    draw();
+
+    message.textContent = compareAfter
+        ? "変化後のイラストです。"
+        : "変化前のイラストです。";
+
+    updateButtons();
+}
+
+function nextQuestion() {
+    currentQuestion =
+        (currentQuestion + 1) % scenes.length;
+
+    question.value = String(currentQuestion);
+
+    resetGame();
+}
+
+startButton.addEventListener("click", startGame);
+
+pauseButton.addEventListener("click", pauseGame);
+
+resetButton.addEventListener("click", resetGame);
+
+answerButton.addEventListener("click", revealAnswer);
+
+compareButton.addEventListener("click", compareImages);
+
+nextButton.addEventListener("click", nextQuestion);
+
+question.addEventListener("change", function () {
+    currentQuestion = Number(question.value);
+    resetGame();
+});
+
+level.addEventListener("change", resetGame);
+
+document.addEventListener("visibilitychange", function () {
+    if (document.hidden && running) {
+        pauseGame();
+    }
+});
+
+resetGame();
+
+</script>
+
+</body>
+</html>
